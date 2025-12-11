@@ -1,0 +1,113 @@
+@page
+@{
+    ViewData["Title"] = "Books";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Library Books</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div id="books-container" class="row">
+            <div class="col-12 text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function loadBooks() {
+            try {
+                const response = await fetch('/api/books');
+                const books = await response.json();
+
+                const container = document.getElementById('books-container');
+                container.innerHTML = '';
+
+                if (books.length === 0) {
+                    container.innerHTML = '<div class="col-12"><p class="text-center">No books available.</p></div>';
+                    return;
+                }
+
+                const token = localStorage.getItem('authToken');
+                const isAuthenticated = !!(token && localStorage.getItem('userName'));
+
+                books.forEach(book => {
+                    const borrowButton = isAuthenticated && book.isAvailable
+                        ? `<button class="btn btn-sm btn-primary" onclick="borrowBook(${book.id})">Borrow Book</button>`
+                        : (!isAuthenticated && book.isAvailable ? '<small class="text-muted">Login to borrow</small>' : '');
+
+                    const bookCard = `
+                        <div class="col-md-4 mb-4">
+                            <div class="card book-card">
+                                ${book.imageUrl ? `<img src="${book.imageUrl}" class="card-img-top" alt="${book.title}">` : ''}
+                                <div class="card-body">
+                                    <h5 class="card-title">${book.title}</h5>
+                                    <h6 class="card-subtitle mb-2 text-muted">${book.name}</h6>
+                                    <p class="card-text"><strong>Genre:</strong> ${book.genre}</p>
+                                    <p class="card-text">${book.description || 'No description available.'}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="badge ${book.isAvailable ? 'badge-available' : 'badge-unavailable'}">
+                                            ${book.availableCopies}/${book.totalCopies} Available
+                                        </span>
+                                        ${borrowButton}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += bookCard;
+                });
+            } catch (error) {
+                console.error('Error loading books:', error);
+                document.getElementById('books-container').innerHTML =
+                    '<div class="col-12"><div class="alert alert-danger">Failed to load books. Please try again later.</div></div>';
+            }
+        }
+
+        async function borrowBook(bookId) {
+            const token = localStorage.getItem('authToken');
+
+            if (!token) {
+                alert('Please login to borrow books.');
+                window.location.href = '/Login';
+                return;
+            }
+
+            // Show prompt for request notes
+            const requestNotes = prompt('Add notes to your request (optional):', '');
+
+            try {
+                const response = await fetch(`/api/borrow/request/${bookId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        requestNotes: requestNotes || null
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Book request submitted successfully! Waiting for librarian approval.');
+                    loadBooks();  // Reload the books
+                } else {
+                    alert(`Error: ${data.message || 'Failed to request book'}`);
+                }
+            } catch (error) {
+                console.error('Error requesting book:', error);
+                alert('An error occurred while requesting the book. Please try again.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBooks);
+    </script>
+}

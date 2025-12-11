@@ -1,0 +1,1528 @@
+{
+	"info": {
+		"_postman_id": "library-api-collection",
+		"name": "Library Management System API",
+		"description": "Complete API collection for testing the Library Management System. Includes all 43 endpoints: authentication, book management, borrowing, librarian operations, admin functions, and user management.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    pm.environment.set('jwt_token', response.token);",
+									"    pm.environment.set('user_id', response.userId);",
+									"    pm.environment.set('user_email', response.email);",
+									"    console.log('Token saved:', response.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userName\": \"testuser\",\n  \"email\": \"testuser@example.com\",\n  \"password\": \"SecurePass123\",\n  \"firstName\": \"Test\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "Register a new user account. Password must be 8+ chars with uppercase, lowercase, digit."
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    pm.environment.set('jwt_token', response.token);",
+									"    pm.environment.set('user_id', response.userId);",
+									"    pm.environment.set('user_email', response.email);",
+									"    console.log('Token saved:', response.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"SecurePass123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Login with email and password. Returns JWT token valid for 24 hours."
+					},
+					"response": []
+				},
+				{
+					"name": "Forgot Password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"testuser@example.com\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/forgot-password",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"forgot-password"
+							]
+						},
+						"description": "Initiate password reset process. Returns success message regardless of email existence."
+					},
+					"response": []
+				},
+				{
+					"name": "Reset Password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"testuser@example.com\",\n  \"token\": \"reset_token_from_email\",\n  \"newPassword\": \"NewPass456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/reset-password",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"reset-password"
+							]
+						},
+						"description": "Reset password using reset token sent via email"
+					},
+					"response": []
+				}
+			],
+			"description": "User authentication endpoints (register, login, password reset)"
+		},
+		{
+			"name": "Books - Public",
+			"item": [
+				{
+					"name": "Get All Books",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books"
+							]
+						},
+						"description": "Get all books (public endpoint, no authentication required)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Book by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1"
+							]
+						},
+						"description": "Get a specific book by ID (public endpoint)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Book Instances",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances"
+							]
+						},
+						"description": "Get all physical copies (instances) of a specific book (public)"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Books",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/search?name=&genre=&availableOnly=true",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"search"
+							],
+							"query": [
+								{
+									"key": "name",
+									"value": "",
+									"description": "Search by book title or author"
+								},
+								{
+									"key": "genre",
+									"value": "",
+									"description": "Filter by genre"
+								},
+								{
+									"key": "availableOnly",
+									"value": "true",
+									"description": "Show only available books"
+								}
+							]
+						},
+						"description": "Search books by name, genre, or availability (public endpoint)"
+					},
+					"response": []
+				}
+			],
+			"description": "Public book endpoints (no authentication required)"
+		},
+		{
+			"name": "Books - Librarian",
+			"item": [
+				{
+					"name": "Create Book",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"1984\",\n  \"author\": \"George Orwell\",\n  \"genre\": \"Fiction\",\n  \"description\": \"Dystopian novel about totalitarianism\",\n  \"totalCopies\": 5\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books"
+							]
+						},
+						"description": "Create a new book and auto-generate instances (Librarian/Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Book",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"1984 - Updated\",\n  \"author\": \"George Orwell\",\n  \"genre\": \"Science Fiction\",\n  \"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1"
+							]
+						},
+						"description": "Update book metadata (Librarian/Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Soft Delete Book",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletionReason\": \"Book removed from catalog\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1"
+							]
+						},
+						"description": "Soft-delete a book (Librarian/Admin only). Can be restored later."
+					},
+					"response": []
+				},
+				{
+					"name": "Restore Book",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1/restore",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"restore"
+							]
+						},
+						"description": "Restore a soft-deleted book (Librarian/Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Deleted Books",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/deleted",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"deleted"
+							]
+						},
+						"description": "List all soft-deleted books (Librarian/Admin only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Book management endpoints (Librarian/Admin)"
+		},
+		{
+			"name": "Book Instances - Librarian",
+			"item": [
+				{
+					"name": "Create Instance",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"instanceCode\": \"ISBN-123-006\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances"
+							]
+						},
+						"description": "Manually create a new book instance for a book (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Instance Details",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances",
+								"1"
+							]
+						},
+						"description": "Get details of a specific book instance (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Instance Status",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": 2,\n  \"notes\": \"Water damage on spine\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances/1/status",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances",
+								"1",
+								"status"
+							]
+						},
+						"description": "Update instance status: 0=Available, 1=Borrowed, 2=Damaged, 3=Lost, 4=UnderMaintenance"
+					},
+					"response": []
+				},
+				{
+					"name": "Soft Delete Instance",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletionReason\": \"Instance damaged beyond repair\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances",
+								"1"
+							]
+						},
+						"description": "Soft-delete a book instance (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Restore Instance",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances/1/restore",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances",
+								"1",
+								"restore"
+							]
+						},
+						"description": "Restore a soft-deleted book instance (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Deleted Instances",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/1/instances/deleted",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"books",
+								"1",
+								"instances",
+								"deleted"
+							]
+						},
+						"description": "List soft-deleted instances for a book (Librarian/Admin)"
+					},
+					"response": []
+				}
+			],
+			"description": "Book instance management (Librarian/Admin)"
+		},
+		{
+			"name": "Borrow - User",
+			"item": [
+				{
+					"name": "Request Borrow",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"requestNotes\": \"Needed for thesis research\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/borrow/request/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"request",
+								"1"
+							]
+						},
+						"description": "Request to borrow a book (creates Pending request for librarian approval)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get My Requests",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/my-requests",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"my-requests"
+							]
+						},
+						"description": "Get all borrow requests made by the authenticated user"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Request",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/requests/1/cancel",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"requests",
+								"1",
+								"cancel"
+							]
+						},
+						"description": "Cancel a pending borrow request (User, Librarian, Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Return Book",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/1/return",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"1",
+								"return"
+							]
+						},
+						"description": "Return a borrowed book (initiates return, librarian must confirm)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get My Active Borrows",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/my-books",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"my-books"
+							]
+						},
+						"description": "Get currently borrowed books for authenticated user"
+					},
+					"response": []
+				},
+				{
+					"name": "Get My Borrow History",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/history",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"history"
+							]
+						},
+						"description": "Get complete borrowing history for authenticated user"
+					},
+					"response": []
+				}
+			],
+			"description": "User borrowing operations"
+		},
+		{
+			"name": "Borrow - Librarian",
+			"item": [
+				{
+					"name": "Get Pending Requests",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/librarian/borrow/requests",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"librarian",
+								"borrow",
+								"requests"
+							]
+						},
+						"description": "Get all pending borrow requests (Librarian/Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Approve Request",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"dueDate\": \"2025-12-25T23:59:59Z\",\n  \"approvalNotes\": \"Approved for thesis research\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/librarian/borrow/requests/1/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"librarian",
+								"borrow",
+								"requests",
+								"1",
+								"approve"
+							]
+						},
+						"description": "Approve a pending borrow request and set due date (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Deny Request",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"approvalNotes\": \"Book currently in high demand\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/librarian/borrow/requests/1/deny",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"librarian",
+								"borrow",
+								"requests",
+								"1",
+								"deny"
+							]
+						},
+						"description": "Deny a pending borrow request (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Returned Books Awaiting Confirmation",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/librarian/borrow/returned-books",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"librarian",
+								"borrow",
+								"returned-books"
+							]
+						},
+						"description": "Get books returned by users awaiting librarian confirmation (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm Return",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"instanceStatus\": 0,\n  \"returnNotes\": \"Book returned in excellent condition\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/librarian/borrow/1/confirm-return",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"librarian",
+								"borrow",
+								"1",
+								"confirm-return"
+							]
+						},
+						"description": "Confirm book return and update instance status (Librarian/Admin)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Lent Books",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/lent-books",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"lent-books"
+							]
+						},
+						"description": "Get all lent books in the system (Librarian/Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Overdue Books",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/borrow/overdue",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"borrow",
+								"overdue"
+							]
+						},
+						"description": "Get all overdue books (Librarian/Admin only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Librarian borrowing operations (approval, confirmation, tracking)"
+		},
+		{
+			"name": "User Management",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/user",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"user"
+							]
+						},
+						"description": "Get all users in system (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User by ID",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/user/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"{{user_id}}"
+							]
+						},
+						"description": "Get specific user by ID (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Soft Delete User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletionReason\": \"User requested account deletion\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/user/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"{{user_id}}"
+							]
+						},
+						"description": "Soft-delete a user account (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Restore User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/user/{{user_id}}/restore",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"{{user_id}}",
+								"restore"
+							]
+						},
+						"description": "Restore a soft-deleted user account (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Deleted Users",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/user/deleted/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"deleted",
+								"all"
+							]
+						},
+						"description": "Get all soft-deleted users (Admin only)"
+					},
+					"response": []
+				}
+			],
+			"description": "User management operations (Admin)"
+		},
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/admin/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"users"
+							]
+						},
+						"description": "Get all users (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User by ID",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/admin/users/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"users",
+								"{{user_id}}"
+							]
+						},
+						"description": "Get specific user by ID (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Users by Type",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/admin/users/by-type/0",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"users",
+								"by-type",
+								"0"
+							]
+						},
+						"description": "Get users by type: 0=User, 1=Librarian, 2=Admin (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update User Role",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userType\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/users/{{user_id}}/role",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"users",
+								"{{user_id}}",
+								"role"
+							]
+						},
+						"description": "Update user role: 0=User, 1=Librarian, 2=Admin (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Librarian",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"librarian@example.com\",\n  \"userName\": \"librarian1\",\n  \"password\": \"LibraryPass123\",\n  \"firstName\": \"Jane\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/librarians",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"librarians"
+							]
+						},
+						"description": "Create new librarian account directly (Admin only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/admin/users/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"users",
+								"{{user_id}}"
+							]
+						},
+						"description": "Permanently delete a user account (Admin only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Admin operations (user management)"
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5065",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_email",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

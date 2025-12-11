@@ -1,0 +1,191 @@
+@page
+@{
+    ViewData["Title"] = "My Account";
+}
+
+<div class="container">
+    <h1>My Account</h1>
+
+    <div id="authRequired" class="alert alert-warning" style="display: none;">
+        Please <a href="/Login">login</a> to view your account.
+    </div>
+
+    <div id="accountContent" style="display: none;">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Account Information</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Username:</strong> <span id="userNameDisplay"></span></p>
+                <p><strong>User Type:</strong> <span id="userTypeDisplay"></span></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5>My Borrowed Books</h5>
+            </div>
+            <div class="card-body">
+                <div id="borrowedBooksContainer">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5>Borrowing History</h5>
+            </div>
+            <div class="card-body">
+                <div id="historyContainer">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function loadMyAccount() {
+            const token = localStorage.getItem('authToken');
+            const userName = localStorage.getItem('userName');
+            const userType = localStorage.getItem('userType');
+
+            if (!token || !userName) {
+                document.getElementById('authRequired').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('accountContent').style.display = 'block';
+            document.getElementById('userNameDisplay').textContent = userName;
+            document.getElementById('userTypeDisplay').textContent = Auth.getUserTypeName(userType);
+
+            try {
+                // Load active borrows
+                const activeBorrowsResponse = await fetch('/api/borrow/my-books', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (activeBorrowsResponse.ok) {
+                    const activeBorrows = await activeBorrowsResponse.json();
+                    displayActiveBorrows(activeBorrows);
+                } else {
+                    document.getElementById('borrowedBooksContainer').innerHTML =
+                        '<p class="text-muted">Unable to load borrowed books.</p>';
+                }
+
+                // Load history
+                const historyResponse = await fetch('/api/borrow/history', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (historyResponse.ok) {
+                    const history = await historyResponse.json();
+                    displayHistory(history);
+                } else {
+                    document.getElementById('historyContainer').innerHTML =
+                        '<p class="text-muted">Unable to load history.</p>';
+                }
+            } catch (error) {
+                console.error('Error loading account data:', error);
+            }
+        }
+
+        function displayActiveBorrows(borrows) {
+            const container = document.getElementById('borrowedBooksContainer');
+
+            if (borrows.length === 0) {
+                container.innerHTML = '<p class="text-muted">No currently borrowed books.</p>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            borrows.forEach(borrow => {
+                const dueDate = new Date(borrow.dueDate).toLocaleDateString();
+                const statusBadge = borrow.isOverdue ?
+                    '<span class="badge badge-overdue">Overdue</span>' :
+                    '<span class="badge bg-success">Active</span>';
+
+                // Only show return button for returnable books (Active or Overdue status)
+                const isReturnable = borrow.status === Auth.BorrowStatus.Active ||
+                                   borrow.status === Auth.BorrowStatus.Overdue;
+                const returnButton = isReturnable ?
+                    `<button class="btn btn-sm btn-primary mt-2" onclick="returnBook(${borrow.id})">Return Book</button>` :
+                    `<button class="btn btn-sm btn-secondary mt-2" disabled>Already Returned</button>`;
+
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">${borrow.bookTitle}</h6>
+                            ${statusBadge}
+                        </div>
+                        <p class="mb-1"><small>Due: ${dueDate} (${borrow.daysUntilDue} days)</small></p>
+                        ${returnButton}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function displayHistory(history) {
+            const container = document.getElementById('historyContainer');
+
+            if (history.length === 0) {
+                container.innerHTML = '<p class="text-muted">No borrowing history.</p>';
+                return;
+            }
+
+            let html = '<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Book</th><th>Borrowed Date</th><th>Due Date</th><th>Returned Date</th><th>Status</th></tr></thead><tbody>';
+            history.slice(0, 10).forEach(record => {
+                const borrowed = new Date(record.borrowedDate).toLocaleDateString();
+                const due = new Date(record.dueDate).toLocaleDateString();
+                const returned = record.returnedDate ? new Date(record.returnedDate).toLocaleDateString() : 'N/A';
+                const statusName = Auth.getBorrowStatusName(record.status);
+                html += `
+                    <tr>
+                        <td>${record.bookTitle}</td>
+                        <td>${borrowed}</td>
+                        <td>${due}</td>
+                        <td>${returned}</td>
+                        <td>${statusName}</td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+
+        async function returnBook(borrowId) {
+            const token = localStorage.getItem('authToken');
+
+            try {
+                const response = await fetch(`/api/borrow/${borrowId}/return`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    alert('Book returned successfully!');
+                    loadMyAccount(); // Reload the page
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to return book'}`);
+                }
+            } catch (error) {
+                alert('An error occurred while returning the book.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadMyAccount);
+    </script>
+}

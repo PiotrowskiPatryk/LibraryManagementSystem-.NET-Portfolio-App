@@ -1,0 +1,546 @@
+@page
+@{
+    ViewData["Title"] = "Approve Borrow Requests";
+}
+
+<div class="container">
+    <h1>Borrow Request Approvals</h1>
+
+    <div id="authRequired" class="alert alert-warning" style="display: none;">
+        <p>You need to be logged in as a Librarian to access this page.</p>
+        <a href="/Login" class="btn btn-primary">Login</a>
+    </div>
+
+    <div id="approvalsContent" style="display: none;">
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="requests-tab" data-bs-toggle="tab" data-bs-target="#requests-pane" type="button" role="tab">Borrow Requests</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="returns-tab" data-bs-toggle="tab" data-bs-target="#returns-pane" type="button" role="tab">Confirm Returns</button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- Borrow Requests Tab -->
+            <div class="tab-pane fade show active" id="requests-pane" role="tabpanel">
+                <!-- Filter/Sort Options -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" id="searchInput" placeholder="Search by username or book title...">
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="statusFilter">
+                                    <option value="">All Statuses</option>
+                                    <option value="0">Pending</option>
+                                    <option value="1">Approved</option>
+                                    <option value="3">Denied</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100" onclick="applyFilters()">Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pending Requests Section -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 id="requestsTitle">Pending Borrow Requests</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="requestsContainer">
+                            <div class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confirm Returns Tab -->
+            <div class="tab-pane fade" id="returns-pane" role="tabpanel">
+                <!-- Filter/Sort Options for Returns -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-9">
+                                <input type="text" class="form-control" id="returnsSearchInput" placeholder="Search by username or book title...">
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100" onclick="applyReturnFilters()">Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Returned Books Awaiting Confirmation -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Books Awaiting Return Confirmation</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="returnsContainer">
+                            <div class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approval Modal -->
+<div class="modal fade" id="approvalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Approve Borrow Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="approvalBookDetails" class="mb-3">
+                    <!-- Book details will be inserted here -->
+                </div>
+                <form id="approvalForm">
+                    <div class="mb-3">
+                        <label for="approveDueDate" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="approveDueDate" required min="">
+                        <small class="form-text text-muted">Must be today or later</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="approvalNotes" class="form-label">Approval Notes (Optional)</label>
+                        <textarea class="form-control" id="approvalNotes" rows="3" placeholder="e.g., Book reserved, collect by Friday"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitApproval()">Approve</button>
+                <button type="button" class="btn btn-danger" onclick="showDenyForm()">Deny</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deny Modal -->
+<div class="modal fade" id="denyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Deny Borrow Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="denyBookDetails" class="mb-3">
+                    <!-- Book details will be inserted here -->
+                </div>
+                <form id="denyForm">
+                    <div class="mb-3">
+                        <label for="denyNotes" class="form-label">Reason for Denial <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="denyNotes" rows="3" placeholder="Explain why this request is being denied" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="submitDeny()">Deny Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Return Modal -->
+<div class="modal fade" id="confirmReturnModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Book Return</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="returnBookDetails" class="mb-3">
+                    <!-- Book details will be inserted here -->
+                </div>
+                <form id="confirmReturnForm">
+                    <div class="mb-3">
+                        <label for="instanceStatus" class="form-label">Book Instance Condition <span class="text-danger">*</span></label>
+                        <select class="form-select" id="instanceStatus" required>
+                            <option value="">-- Select condition --</option>
+                            <option value="0">Good</option>
+                            <option value="1">Fair</option>
+                            <option value="2">Poor</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="returnNotes" class="form-label">Return Notes (Optional)</label>
+                        <textarea class="form-control" id="returnNotes" rows="3" placeholder="Any notes about the book's condition or return"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitConfirmReturn()">Confirm Return</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRequests = [];
+        let allReturnedBooks = [];
+        let currentRequestId = 0;
+        let currentReturnId = 0;
+        let approvalModal, denyModal, confirmReturnModal;
+
+        async function loadApprovals() {
+            const token = localStorage.getItem('authToken');
+            const userType = parseInt(localStorage.getItem('userType'));
+
+            // Check if user is librarian (1) or admin (2)
+            if (!token || (userType !== 1 && userType !== 2)) {
+                document.getElementById('authRequired').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('approvalsContent').style.display = 'block';
+
+            try {
+                // Load borrow requests
+                const requestsResponse = await fetch('/api/librarian/borrow/requests', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (requestsResponse.ok) {
+                    allRequests = await requestsResponse.json();
+                    displayRequests(allRequests.filter(r => r.requestStatus === 0)); // Show pending by default
+                } else {
+                    document.getElementById('requestsContainer').innerHTML =
+                        '<p class="text-danger">Unable to load borrow requests.</p>';
+                }
+
+                // Load returned books awaiting confirmation
+                const returnsResponse = await fetch('/api/librarian/borrow/returned-books', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (returnsResponse.ok) {
+                    allReturnedBooks = await returnsResponse.json();
+                    displayReturnedBooks(allReturnedBooks);
+                } else {
+                    document.getElementById('returnsContainer').innerHTML =
+                        '<p class="text-danger">Unable to load returned books.</p>';
+                }
+            } catch (error) {
+                console.error('Error loading approvals:', error);
+                document.getElementById('requestsContainer').innerHTML =
+                    '<p class="text-danger">Error loading borrow requests.</p>';
+                document.getElementById('returnsContainer').innerHTML =
+                    '<p class="text-danger">Error loading returned books.</p>';
+            }
+        }
+
+        function displayRequests(requests) {
+            const container = document.getElementById('requestsContainer');
+
+            if (requests.length === 0) {
+                container.innerHTML = '<p class="text-muted">No requests to display.</p>';
+                return;
+            }
+
+            let html = '<div class="request-list">';
+            requests.forEach(request => {
+                const requestedDate = new Date(request.requestedAt).toLocaleDateString();
+                const statusName = Auth.getBorrowRequestStatusName(request.requestStatus);
+                const badgeClass = Auth.getBorrowRequestStatusBadgeClass(request.requestStatus);
+                const statusBadge = `<span class="badge ${badgeClass}">${statusName}</span>`;
+
+                html += `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6 class="card-title">${request.bookTitle}</h6>
+                                    <p class="mb-1"><small><strong>User:</strong> ${request.userName}</small></p>
+                                    <p class="mb-1"><small><strong>Requested:</strong> ${requestedDate}</small></p>
+                                    <p class="mb-2"><small><strong>Notes:</strong> ${request.requestNotes || 'None'}</small></p>
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                            <div class="button-group">
+                                ${request.requestStatus === 0 ? `
+                                    <button class="btn btn-sm btn-success" onclick="showApprovalForm(${request.id}, '${request.bookTitle}', '${request.userName}')">Approve</button>
+                                    <button class="btn btn-sm btn-danger" onclick="showDenyForm(${request.id}, '${request.bookTitle}', '${request.userName}')">Deny</button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function showApprovalForm(requestId, bookTitle, userName) {
+            currentRequestId = requestId;
+
+            // Set minimum date to today
+            const today = new Date();
+            const dateInput = document.getElementById('approveDueDate');
+            dateInput.min = today.toISOString().split('T')[0];
+
+            // Set default due date to 14 days from now
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 14);
+            dateInput.valueAsDate = dueDate;
+
+            document.getElementById('approvalBookDetails').innerHTML = `
+                <p><strong>User:</strong> ${userName}</p>
+                <p><strong>Book:</strong> ${bookTitle}</p>
+            `;
+
+            if (!approvalModal) {
+                approvalModal = new bootstrap.Modal(document.getElementById('approvalModal'));
+            }
+            approvalModal.show();
+        }
+
+        function showDenyForm(requestId, bookTitle, userName) {
+            currentRequestId = requestId;
+
+            document.getElementById('denyBookDetails').innerHTML = `
+                <p><strong>User:</strong> ${userName}</p>
+                <p><strong>Book:</strong> ${bookTitle}</p>
+            `;
+
+            if (!denyModal) {
+                denyModal = new bootstrap.Modal(document.getElementById('denyModal'));
+            }
+
+            // Hide approval modal if shown
+            if (approvalModal) {
+                approvalModal.hide();
+            }
+
+            denyModal.show();
+        }
+
+        async function submitApproval() {
+            const token = localStorage.getItem('authToken');
+            const dueDate = document.getElementById('approveDueDate').value;
+            const approvalNotes = document.getElementById('approvalNotes').value;
+
+            if (!dueDate) {
+                alert('Please select a due date.');
+                return;
+            }
+
+            // Validate due date is not in the past
+            const selectedDate = new Date(dueDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (selectedDate < today) {
+                alert('Due date cannot be in the past. Please select today or a future date.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/librarian/borrow/requests/${currentRequestId}/approve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        dueDate: dueDate,
+                        approvalNotes: approvalNotes
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Request approved successfully!');
+                    approvalModal.hide();
+                    loadApprovals();
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to approve request'}`);
+                }
+            } catch (error) {
+                console.error('Error approving request:', error);
+                alert('An error occurred while approving the request.');
+            }
+        }
+
+        async function submitDeny() {
+            const token = localStorage.getItem('authToken');
+            const denyNotes = document.getElementById('denyNotes').value;
+
+            if (!denyNotes) {
+                alert('Please provide a reason for denial.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/librarian/borrow/requests/${currentRequestId}/deny`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        approvalNotes: denyNotes
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Request denied successfully!');
+                    denyModal.hide();
+                    loadApprovals();
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to deny request'}`);
+                }
+            } catch (error) {
+                console.error('Error denying request:', error);
+                alert('An error occurred while denying the request.');
+            }
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = parseInt(document.getElementById('statusFilter').value) || -1;
+
+            let filtered = allRequests;
+
+            if (searchTerm) {
+                filtered = filtered.filter(r =>
+                    r.userName.toLowerCase().includes(searchTerm) ||
+                    r.bookTitle.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            if (statusFilter >= 0) {
+                filtered = filtered.filter(r => r.requestStatus === statusFilter);
+            }
+
+            displayRequests(filtered);
+        }
+
+        function displayReturnedBooks(returnedBooks) {
+            const container = document.getElementById('returnsContainer');
+
+            if (returnedBooks.length === 0) {
+                container.innerHTML = '<p class="text-muted">No books awaiting return confirmation.</p>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            returnedBooks.forEach(book => {
+                const borrowedDate = new Date(book.borrowedDate).toLocaleDateString();
+                const returnedDate = new Date(book.returnedDate).toLocaleDateString();
+
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">${book.bookTitle}</h6>
+                            <span class="badge bg-info">Returned</span>
+                        </div>
+                        <p class="mb-1"><small><strong>User:</strong> ${book.userName}</small></p>
+                        <p class="mb-1"><small><strong>Borrowed:</strong> ${borrowedDate}</small></p>
+                        <p class="mb-2"><small><strong>Returned:</strong> ${returnedDate}</small></p>
+                        <button class="btn btn-sm btn-success" onclick="showConfirmReturnForm(${book.id}, '${book.bookTitle}', '${book.userName}')">Confirm Return</button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function showConfirmReturnForm(borrowId, bookTitle, userName) {
+            currentReturnId = borrowId;
+
+            document.getElementById('returnBookDetails').innerHTML = `
+                <p><strong>User:</strong> ${userName}</p>
+                <p><strong>Book:</strong> ${bookTitle}</p>
+            `;
+
+            // Reset form
+            document.getElementById('instanceStatus').value = '';
+            document.getElementById('returnNotes').value = '';
+
+            if (!confirmReturnModal) {
+                confirmReturnModal = new bootstrap.Modal(document.getElementById('confirmReturnModal'));
+            }
+            confirmReturnModal.show();
+        }
+
+        async function submitConfirmReturn() {
+            const token = localStorage.getItem('authToken');
+            const instanceStatus = document.getElementById('instanceStatus').value;
+            const returnNotes = document.getElementById('returnNotes').value;
+
+            if (!instanceStatus) {
+                alert('Please select the book condition.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/librarian/borrow/${currentReturnId}/confirm-return`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        instanceStatus: parseInt(instanceStatus),
+                        returnNotes: returnNotes
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Book return confirmed successfully!');
+                    confirmReturnModal.hide();
+                    loadApprovals();
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to confirm return'}`);
+                }
+            } catch (error) {
+                console.error('Error confirming return:', error);
+                alert('An error occurred while confirming the return.');
+            }
+        }
+
+        function applyReturnFilters() {
+            const searchTerm = document.getElementById('returnsSearchInput').value.toLowerCase();
+
+            let filtered = allReturnedBooks;
+
+            if (searchTerm) {
+                filtered = filtered.filter(b =>
+                    b.userName.toLowerCase().includes(searchTerm) ||
+                    b.bookTitle.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            displayReturnedBooks(filtered);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadApprovals);
+    </script>
+}

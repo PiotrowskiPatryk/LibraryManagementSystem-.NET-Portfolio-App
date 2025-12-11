@@ -1,0 +1,41 @@
+﻿services:
+  postgres:
+    image: postgres:17
+    container_name: library_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: LibraryDb_Dev
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d LibraryDb_Dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command:
+      - "postgres"
+      - "-c"
+      - "listen_addresses=*"
+
+  library:
+    image: library
+    build:
+      context: .
+      dockerfile: Library/Dockerfile
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=LibraryDb_Dev;Username=admin;Password=password
+
+volumes:
+  postgres_data:
+

@@ -1,0 +1,350 @@
+@page
+@{
+    ViewData["Title"] = "My Borrow Requests";
+}
+
+<div class="container">
+    <h1>My Borrow Requests</h1>
+
+    <div id="authRequired" class="alert alert-warning" style="display: none;">
+        Please <a href="/Login">login</a> to view your borrow requests.
+    </div>
+
+    <div id="requestsContent" style="display: none;">
+        <!-- Pending Requests Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Pending Requests</h5>
+            </div>
+            <div class="card-body">
+                <div id="pendingRequestsContainer">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Borrows Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Active Borrows</h5>
+            </div>
+            <div class="card-body">
+                <div id="activeBorrowsContainer">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Request History Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Request History</h5>
+            </div>
+            <div class="card-body">
+                <div id="historyContainer">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function loadMyRequests() {
+            const token = localStorage.getItem('authToken');
+            const userName = localStorage.getItem('userName');
+
+            if (!token || !userName) {
+                document.getElementById('authRequired').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('requestsContent').style.display = 'block';
+
+            try {
+                // Load user's borrow requests
+                const response = await fetch('/api/borrow/my-requests', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const requests = await response.json();
+                    displayRequests(requests);
+                } else {
+                    document.getElementById('pendingRequestsContainer').innerHTML =
+                        '<p class="text-danger">Unable to load borrow requests.</p>';
+                }
+            } catch (error) {
+                console.error('Error loading requests:', error);
+                document.getElementById('pendingRequestsContainer').innerHTML =
+                    '<p class="text-danger">Error loading borrow requests.</p>';
+            }
+        }
+
+        function displayRequests(requests) {
+            // Debug logging to understand the data
+            console.log('Total requests received:', requests.length);
+            requests.forEach((r, idx) => {
+                console.log(`Request ${idx}:`, {
+                    bookTitle: r.bookTitle,
+                    status: r.status,
+                    requestStatus: r.requestStatus,
+                    borrowedDate: r.borrowedDate,
+                    dueDate: r.dueDate,
+                    requestedAt: r.requestedAt
+                });
+            });
+
+            // Separate requests by requestStatus and borrowStatus
+            // Pending: requestStatus === 0 (Pending) AND status === 0 (WaitingForApproval)
+            // Active: requestStatus === 1 (Approved) AND status === 1 (Active)
+            // History: requestStatus === 2 (Denied) OR requestStatus === 3 (Cancelled) OR status >= 2 (Returned/Confirmed/etc)
+
+            const pending = requests.filter(r => {
+                // Pending if request is awaiting approval (requestStatus=0 AND status=0/WaitingForApproval)
+                return r.requestStatus === 0 && r.status === 0;
+            });
+
+            const active = requests.filter(r => {
+                // Active if approved (requestStatus=1) AND actively borrowed (status=1/Active)
+                return r.requestStatus === 1 && r.status === 1;
+            });
+
+            const history = requests.filter(r => {
+                // History if denied, cancelled, or has been returned/confirmed/lost
+                return r.requestStatus === 2 || r.requestStatus === 3 || r.status >= 2;
+            });
+
+            console.log('Categorized:', { pending: pending.length, active: active.length, history: history.length });
+
+            displayPendingRequests(pending);
+            displayActiveborrows(active);
+            displayHistory(history);
+        }
+
+        function displayPendingRequests(requests) {
+            const container = document.getElementById('pendingRequestsContainer');
+
+            if (requests.length === 0) {
+                container.innerHTML = '<p class="text-muted">No pending requests.</p>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            requests.forEach(request => {
+                const requestedDate = formatDate(request.requestedAt);
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${request.bookTitle}</h6>
+                                <p class="mb-1"><small class="text-muted">Requested: ${requestedDate}</small></p>
+                                <p class="mb-2"><small>${request.requestNotes || 'No notes provided'}</small></p>
+                            </div>
+                            <span class="badge bg-warning text-dark">Awaiting Approval</span>
+                        </div>
+                        <button class="btn btn-sm btn-danger mt-2" onclick="cancelRequest(${request.id})">Cancel Request</button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function formatDate(dateString) {
+            // Handle null, undefined, empty string
+            if (!dateString) return 'N/A';
+
+            const date = new Date(dateString);
+
+            // Handle invalid dates
+            if (isNaN(date.getTime())) return 'N/A';
+
+            // Handle minimal/epoch dates (before year 2000)
+            // This catches: 0001-01-01 (C# DateTime.MinValue), 1970-01-01 (Unix epoch), etc.
+            if (date.getFullYear() < 2000) return 'N/A';
+
+            return date.toLocaleDateString();
+        }
+
+        function displayActiveborrows(borrows) {
+            const container = document.getElementById('activeBorrowsContainer');
+
+            if (borrows.length === 0) {
+                container.innerHTML = '<p class="text-muted">No active borrows.</p>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            borrows.forEach(borrow => {
+                const approvedDate = formatDate(borrow.approvedAt);
+                const dueDate = formatDate(borrow.dueDate);
+                const statusBadge = borrow.isOverdue ?
+                    '<span class="badge bg-danger">Overdue</span>' :
+                    '<span class="badge bg-success">Active</span>';
+
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${borrow.bookTitle}</h6>
+                                <p class="mb-1"><small class="text-muted">Approved: ${approvedDate}</small></p>
+                                <p class="mb-1"><small><strong>Due:</strong> ${dueDate}</small></p>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <button class="btn btn-sm btn-primary mt-2" onclick="returnBook(${borrow.id})">Return Book</button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function displayReturnedborrows(borrows) {
+            const container = document.getElementById('activeBorrowsContainer');
+
+            if (borrows.length === 0) {
+                container.innerHTML = '<p class="text-muted">No returned borrows pending confirmation.</p>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            borrows.forEach(borrow => {
+                const returnRequestedDate = new Date(borrow.returnRequestedAt).toLocaleDateString();
+
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${borrow.bookTitle}</h6>
+                                <p class="mb-1"><small class="text-muted">Return Requested: ${returnRequestedDate}</small></p>
+                                <p class="mb-1"><small>Awaiting librarian confirmation</small></p>
+                            </div>
+                            <span class="badge bg-info">Pending Confirmation</span>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function displayHistory(records) {
+            const container = document.getElementById('historyContainer');
+
+            if (records.length === 0) {
+                container.innerHTML = '<p class="text-muted">No request history.</p>';
+                return;
+            }
+
+            let html = '<div>';
+            records.forEach(record => {
+                const requested = formatDate(record.requestedAt);  // Fixed: was record.createdAt
+                const approved = formatDate(record.approvedAt);
+                const due = formatDate(record.dueDate);
+                const returned = formatDate(record.returnedDate);
+                const statusName = Auth.getDisplayStatus(record.status, record.requestStatus);
+                const badgeClass = Auth.getDisplayStatusBadgeClass(record.status, record.requestStatus);
+
+                // Check if request was denied
+                const isDenied = record.requestStatus === 2; // BorrowRequestStatus.Denied
+
+                html += `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6 class="card-title">${record.bookTitle}</h6>
+                                    <p class="mb-1"><small><strong>Requested:</strong> ${requested}</small></p>
+                                    ${!isDenied ? `
+                                        <p class="mb-1"><small><strong>Approved:</strong> ${approved}</small></p>
+                                        <p class="mb-1"><small><strong>Due:</strong> ${due}</small></p>
+                                        <p class="mb-2"><small><strong>Returned:</strong> ${returned}</small></p>
+                                    ` : ''}
+                                    ${isDenied && record.approvalNotes ? `
+                                        <div class="alert alert-danger mt-2 mb-0" role="alert">
+                                            <small><strong>Reason for Denial:</strong></small>
+                                            <p class="mb-0"><small>${record.approvalNotes}</small></p>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <span class="badge ${badgeClass}">${statusName}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        async function cancelRequest(requestId) {
+            if (!confirm('Are you sure you want to cancel this request?')) {
+                return;
+            }
+
+            const token = localStorage.getItem('authToken');
+
+            try {
+                const response = await fetch(`/api/borrow/requests/${requestId}/cancel`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    alert('Request cancelled successfully!');
+                    loadMyRequests();
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to cancel request'}`);
+                }
+            } catch (error) {
+                console.error('Error canceling request:', error);
+                alert('An error occurred while canceling the request.');
+            }
+        }
+
+        async function returnBook(borrowId) {
+            const token = localStorage.getItem('authToken');
+
+            try {
+                const response = await fetch(`/api/borrow/${borrowId}/return`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    alert('Book returned successfully!');
+                    loadMyRequests();
+                } else {
+                    const data = await response.json();
+                    alert(`Error: ${data.message || 'Failed to return book'}`);
+                }
+            } catch (error) {
+                console.error('Error returning book:', error);
+                alert('An error occurred while returning the book.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadMyRequests);
+    </script>
+}
